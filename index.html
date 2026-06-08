@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Profile Picture Upload — Magic Bytes Demo</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273449;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --bad: #ef4444;
+    --warn: #f59e0b;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    padding: 8px 16px;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 auto;
+  }
+  header h1 { margin: 0; font-size: 15px; }
+  header small { color: var(--muted); font-size: 12px; }
+  main {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 10px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px 12px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .card.span-all { grid-column: 1 / -1; }
+  h2 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+
+  .upload-box {
+    display: block;
+    border: 2px dashed #475569;
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .upload-box:hover, .upload-box.drag {
+    border-color: var(--accent);
+    background: var(--panel-2);
+  }
+  .upload-box p { margin: 1px 0; }
+  .upload-box .big { font-size: 14px; font-weight: 600; }
+  .upload-box .small { color: var(--muted); font-size: 11px; }
+  input[type=file] { display: none; }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    border-bottom: 1px solid #334155;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .row:last-child { border-bottom: 0; }
+  .row .k { color: var(--muted); }
+  .row .v { font-family: var(--mono); text-align: right; word-break: break-all; }
+
+  .verdict {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 280px;
+    max-width: 420px;
+  }
+  .verdict.ok  { background: rgba(34,197,94,.12);  color: var(--ok);   border: 1px solid rgba(34,197,94,.4); }
+  .verdict.bad { background: rgba(239,68,68,.12); color: var(--bad);  border: 1px solid rgba(239,68,68,.4); }
+  .verdict.warn{ background: rgba(245,158,11,.12);color: var(--warn); border: 1px solid rgba(245,158,11,.4); }
+  .verdict .icon { font-size: 18px; }
+  .verdict small { font-weight: 400; color: var(--muted); display: block; margin-top: 2px; font-size: 11px; }
+
+  .hex {
+    font-family: var(--mono);
+    background: #0b1220;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 11px;
+    overflow: auto;
+    white-space: pre;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 6px;
+  }
+
+  .preview {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: #0b1220;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .preview img { max-width: 100%; max-height: 100%; }
+  .preview .ph { color: var(--muted); font-size: 12px; }
+
+  table.sigs { width: 100%; border-collapse: collapse; font-size: 11px; }
+  table.sigs th, table.sigs td {
+    padding: 3px 6px;
+    text-align: left;
+    border-bottom: 1px solid #334155;
+  }
+  table.sigs th { color: var(--accent); font-size: 10px; text-transform: uppercase; }
+  table.sigs td.mono { font-family: var(--mono); color: var(--muted); }
+  .sig-wrap { overflow: auto; flex: 1 1 auto; min-height: 0; }
+
+  .pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-family: var(--mono);
+    background: #334155;
+    color: var(--text);
+    margin-left: 4px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🖼️ MyPhotoSite — Update Profile Picture</h1>
+  <small>Allowed formats: <b>JPG, PNG, GIF, WEBP</b></small>
+</header>
+
+<main>
+  <section class="card span-all" style="flex-direction:row;align-items:center;gap:12px">
+    <label class="upload-box" id="drop" style="flex:1 1 auto">
+      <input type="file" id="file" />
+      <p class="big">Click or drop an image here</p>
+      <p class="small">Try renaming a <code>.gif</code> to <code>.png</code> and uploading it 👀</p>
+    </label>
+    <div id="verdict" style="display:none" class="verdict"></div>
+  </section>
+
+  <section class="card">
+    <h2>What the browser claims</h2>
+    <div class="preview" id="preview"><span class="ph">No file selected</span></div>
+    <div class="row"><span class="k">File name</span><span class="v" id="name">—</span></div>
+    <div class="row"><span class="k">Extension</span><span class="v" id="ext">—</span></div>
+    <div class="row"><span class="k">MIME</span><span class="v" id="mime">—</span></div>
+    <div class="row"><span class="k">Size</span><span class="v" id="size">—</span></div>
+  </section>
+
+  <section class="card">
+    <h2>What the bytes actually say</h2>
+    <div class="row"><span class="k">First 16 bytes (hex)</span><span class="v" id="hexshort">—</span></div>
+    <div class="row"><span class="k">First 16 bytes (ASCII)</span><span class="v" id="ascii">—</span></div>
+    <div class="row"><span class="k">Detected</span><span class="v" id="detected">—</span></div>
+    <div class="hex" id="hexdump">drop a file to see its hex header</div>
+  </section>
+
+  <section class="card">
+    <h2>Magic-byte signatures</h2>
+    <div class="sig-wrap">
+      <table class="sigs">
+        <thead>
+          <tr><th>Format</th><th>Hex signature</th><th>ASCII</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>PNG</td><td class="mono">89 50 4E 47 0D 0A 1A 0A</td><td class="mono">.PNG....</td></tr>
+          <tr><td>JPEG</td><td class="mono">FF D8 FF</td><td class="mono">...</td></tr>
+          <tr><td>GIF</td><td class="mono">47 49 46 38 (37&#124;39) 61</td><td class="mono">GIF87a/89a</td></tr>
+          <tr><td>WEBP</td><td class="mono">52 49 46 46 .. .. .. .. 57 45 42 50</td><td class="mono">RIFF????WEBP</td></tr>
+          <tr><td>BMP</td><td class="mono">42 4D</td><td class="mono">BM</td></tr>
+          <tr><td>TIFF</td><td class="mono">49 49 2A 00 / 4D 4D 00 2A</td><td class="mono">II*. / MM.*</td></tr>
+          <tr><td>PDF</td><td class="mono">25 50 44 46 2D</td><td class="mono">%PDF-</td></tr>
+          <tr><td>ZIP/DOCX</td><td class="mono">50 4B 03 04</td><td class="mono">PK..</td></tr>
+          <tr><td>EXE (PE)</td><td class="mono">4D 5A</td><td class="mono">MZ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  const ALLOWED = new Set(["png", "jpeg", "gif", "webp"]);
+
+  // Detector — returns { type, label } or null
+  function detect(bytes) {
+    const b = bytes;
+    const eq = (offset, sig) => sig.every((v, i) => b[offset + i] === v);
+
+    if (b.length >= 8 && eq(0, [0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A]))
+      return { type: "png",  label: "PNG image" };
+    if (b.length >= 3 && eq(0, [0xFF,0xD8,0xFF]))
+      return { type: "jpeg", label: "JPEG image" };
+    if (b.length >= 6 && eq(0, [0x47,0x49,0x46,0x38]) && (b[4] === 0x37 || b[4] === 0x39) && b[5] === 0x61)
+      return { type: "gif",  label: "GIF image" };
+    if (b.length >= 12 && eq(0, [0x52,0x49,0x46,0x46]) && eq(8, [0x57,0x45,0x42,0x50]))
+      return { type: "webp", label: "WEBP image" };
+    if (b.length >= 2 && eq(0, [0x42,0x4D]))
+      return { type: "bmp",  label: "BMP image" };
+    if (b.length >= 4 && (eq(0, [0x49,0x49,0x2A,0x00]) || eq(0, [0x4D,0x4D,0x00,0x2A])))
+      return { type: "tiff", label: "TIFF image" };
+    if (b.length >= 5 && eq(0, [0x25,0x50,0x44,0x46,0x2D]))
+      return { type: "pdf",  label: "PDF document" };
+    if (b.length >= 4 && eq(0, [0x50,0x4B,0x03,0x04]))
+      return { type: "zip",  label: "ZIP archive (or DOCX/XLSX/etc.)" };
+    if (b.length >= 2 && eq(0, [0x4D,0x5A]))
+      return { type: "exe",  label: "Windows executable (PE)" };
+    return null;
+  }
+
+  const $ = id => document.getElementById(id);
+  const drop = $("drop");
+  const file = $("file");
+
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("drag"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
+  drop.addEventListener("drop", e => {
+    e.preventDefault();
+    drop.classList.remove("drag");
+    if (e.dataTransfer.files[0]) handle(e.dataTransfer.files[0]);
+  });
+  file.addEventListener("change", e => { if (e.target.files[0]) handle(e.target.files[0]); });
+
+  function fmtBytes(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1024*1024) return (n/1024).toFixed(1) + " KB";
+    return (n/1024/1024).toFixed(2) + " MB";
+  }
+
+  function hexDump(bytes, width = 16, rows = 4) {
+    const lines = [];
+    for (let r = 0; r < rows && r * width < bytes.length; r++) {
+      const off = r * width;
+      const slice = bytes.slice(off, off + width);
+      const hex = Array.from(slice).map(b => b.toString(16).padStart(2,"0")).join(" ");
+      const asc = Array.from(slice).map(b => (b >= 0x20 && b < 0x7f) ? String.fromCharCode(b) : ".").join("");
+      lines.push(off.toString(16).padStart(8,"0") + "  " + hex.padEnd(width*3,' ') + "  |" + asc + "|");
+    }
+    return lines.join("\n");
+  }
+
+  async function handle(f) {
+    const buf = new Uint8Array(await f.slice(0, 64).arrayBuffer());
+    const ext = (f.name.split(".").pop() || "").toLowerCase();
+    const detected = detect(buf);
+
+    $("name").textContent = f.name;
+    $("ext").innerHTML = ext ? `.${ext}` : "(none)";
+    $("mime").textContent = f.type || "(unknown)";
+    $("size").textContent = fmtBytes(f.size);
+
+    const hex16 = Array.from(buf.slice(0,16)).map(b => b.toString(16).padStart(2,"0").toUpperCase()).join(" ");
+    const ascii16 = Array.from(buf.slice(0,16)).map(b => (b>=0x20 && b<0x7f) ? String.fromCharCode(b) : "·").join("");
+    $("hexshort").textContent = hex16;
+    $("ascii").textContent = ascii16;
+    $("detected").innerHTML = detected
+        ? `${detected.label} <span class="pill">${detected.type}</span>`
+        : `<span style="color:var(--warn)">unknown / not recognised</span>`;
+    $("hexdump").textContent = hexDump(buf);
+
+    // Preview (browser will only render real images, regardless of extension)
+    const prev = $("preview");
+    prev.innerHTML = "";
+    if (detected && ["png","jpeg","gif","webp","bmp"].includes(detected.type)) {
+      const img = new Image();
+      img.src = URL.createObjectURL(f);
+      prev.appendChild(img);
+    } else {
+      prev.innerHTML = '<span class="ph">cannot preview — not an image</span>';
+    }
+
+    // Verdict — the actual "upload validation"
+    const v = $("verdict");
+    v.style.display = "flex";
+    const extNorm = ext === "jpg" ? "jpeg" : ext;
+
+    if (!detected) {
+      v.className = "verdict bad";
+      v.innerHTML = `<span class="icon">⛔</span>
+        <span>Rejected — unsupported format.<small>Could not identify from magic bytes.</small></span>`;
+      return;
+    }
+    if (!ALLOWED.has(detected.type)) {
+      v.className = "verdict bad";
+      v.innerHTML = `<span class="icon">⛔</span>
+        <span>Rejected — actually a <b>${detected.label}</b>.<small>Extension said <code>.${ext}</code>, but the bytes don't lie.</small></span>`;
+      return;
+    }
+    if (extNorm !== detected.type) {
+      v.className = "verdict warn";
+      v.innerHTML = `<span class="icon">⚠️</span>
+        <span>Mismatch — claims <code>.${ext}</code> but is <b>${detected.label}</b>.<small>A strict validator would reject this.</small></span>`;
+      return;
+    }
+    v.className = "verdict ok";
+    v.innerHTML = `<span class="icon">✅</span>
+      <span>Accepted — verified <b>${detected.label}</b>, extension matches.</span>`;
+  }
+</script>
+</body>
+</html>
